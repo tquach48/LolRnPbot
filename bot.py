@@ -1,177 +1,151 @@
-import discord
-from discord import emoji
-from discord.ext import commands
-import os
-import asyncio
+"""LolRnPbot: League of Legends rank-and-position roles for a Discord server.
 
-client = commands.Bot(command_prefix='=', intents=discord.Intents.all())
+Members pick a position and a rank with /selfroles and get a role such as
+"GoldJungle", which carries the matching rank icon. Admins create the 45 roles
+once with /createroles.
+"""
+import asyncio
+import os
+from pathlib import Path
+
+import discord
+from discord import app_commands
+from discord.ext import commands
+from dotenv import load_dotenv
+
+load_dotenv()
+
+ROOT = Path(__file__).resolve().parent
+ICONS = ROOT / "ranked-positions"
+
+# Role names are rank + position, e.g. "PlatSupport". They match the icon files
+# in ranked-positions/. Values are the short button labels.
+POSITIONS = {"Top": "Top", "Jungle": "Jng", "Mid": "Mid", "Bot": "Bot", "Support": "Sup"}
+RANKS = ["Iron", "Bronze", "Silver", "Gold", "Plat", "Diamond",
+         "Master", "Grandmaster", "Challenger"]
+
+
+def role_name(rank: str, position: str) -> str:
+    return rank + position
+
+
+intents = discord.Intents.default()
+intents.message_content = True  # for the "=" prefix commands in cogs/
+client = commands.Bot(command_prefix="=", intents=intents)
 
 
 @client.event
 async def on_ready():
     await client.tree.sync()
-    print(f"{client.user} is connected to the server.")
+    print(f"{client.user} is connected.")
 
 
-class SelfPosition(discord.ui.View):
-    def __init__(self):
-        super().__init__(timeout=30)
+class RankView(discord.ui.View):
+    """Second step: pick a rank for the chosen position."""
 
-    @discord.ui.button(label="Top", style=discord.ButtonStyle.primary)
-    async def Top(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        position = "Top"
-        await interaction.response.send_message(content="Selected Top, choose a rank",
-                                                view=SelfRanks(position))
-
-    @discord.ui.button(label="Jng", style=discord.ButtonStyle.primary)
-    async def Jng(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        position = "Jng"
-        await interaction.response.send_message(content="Selected Jng, choose a rank",
-                                                view=SelfRanks(position))
-
-    @discord.ui.button(label="Mid", style=discord.ButtonStyle.primary)
-    async def Mid(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        position = "Mid"
-        await interaction.response.send_message(content="Selected Mid, choose a rank",
-                                                view=SelfRanks(position))
-
-    @discord.ui.button(label="Bot", style=discord.ButtonStyle.primary)
-    async def Bot(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        position = "Bot"
-        await interaction.response.send_message(content="Selected Bot, choose a rank",
-                                                view=SelfRanks(position))
-
-    @discord.ui.button(label="Sup", style=discord.ButtonStyle.primary)
-    async def Sup(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        position = "Sup"
-        await interaction.response.send_message(content="Selected Sup, choose a rank",
-                                                view=SelfRanks(position))
-
-
-class SelfRanks(discord.ui.View):
-    def __init__(self, position):
-        super().__init__(timeout=30)
+    def __init__(self, position: str):
+        super().__init__(timeout=60)
         self.position = position
+        for rank in RANKS:
+            button = discord.ui.Button(label=rank, style=discord.ButtonStyle.primary)
+            button.callback = self.make_callback(rank)
+            self.add_item(button)
 
-    @discord.ui.button(label="Iron", style=discord.ButtonStyle.primary)
-    async def Iron_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Iron" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Bronze", style=discord.ButtonStyle.primary)
-    async def Bronze_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Bronze" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Silver", style=discord.ButtonStyle.primary)
-    async def Silver_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Silver" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Gold", style=discord.ButtonStyle.primary)
-    async def Gold_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Gold" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Platinum", style=discord.ButtonStyle.primary)
-    async def Platinum_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Platinum" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Diamond", style=discord.ButtonStyle.primary)
-    async def Diamond_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Diamond" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Master", style=discord.ButtonStyle.primary)
-    async def Master_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Master" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Grandmaster", style=discord.ButtonStyle.primary)
-    async def Grandmaster_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Grandmaster" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
-
-    @discord.ui.button(label="Challenger", style=discord.ButtonStyle.primary)
-    async def Challenger_color(self, interaction: discord.Interaction, Button: discord.ui.Button):
-        role = "Challenger" + self.position
-        get_role = discord.utils.get(interaction.guild.roles, name=role)
-        await interaction.user.add_roles(get_role)
-        await interaction.response.send_message(content="recieved role: " + role)
+    def make_callback(self, rank: str):
+        async def callback(interaction: discord.Interaction):
+            await give_rank_role(interaction, rank, self.position)
+        return callback
 
 
-@client.tree.command(name="ping", description="show latency of the bot")
+class PositionView(discord.ui.View):
+    """First step: pick a position."""
+
+    def __init__(self):
+        super().__init__(timeout=60)
+        for position, label in POSITIONS.items():
+            button = discord.ui.Button(label=label, style=discord.ButtonStyle.primary)
+            button.callback = self.make_callback(position)
+            self.add_item(button)
+
+    @staticmethod
+    def make_callback(position: str):
+        async def callback(interaction: discord.Interaction):
+            await interaction.response.send_message(
+                f"Selected {position}. Now choose your rank.",
+                view=RankView(position), ephemeral=True)
+        return callback
+
+
+async def give_rank_role(interaction: discord.Interaction, rank: str, position: str):
+    """Give the member rank+position, replacing any other rank they had for it."""
+    name = role_name(rank, position)
+    role = discord.utils.get(interaction.guild.roles, name=name)
+    if role is None:
+        await interaction.response.send_message(
+            f"The role **{name}** doesn't exist yet. Ask an admin to run /createroles.",
+            ephemeral=True)
+        return
+
+    same_position = {role_name(r, position) for r in RANKS}
+    old = [r for r in interaction.user.roles if r.name in same_position and r != role]
+    try:
+        if old:
+            await interaction.user.remove_roles(*old, reason="Changed rank")
+        await interaction.user.add_roles(role, reason="Self-assigned rank")
+    except discord.Forbidden:
+        await interaction.response.send_message(
+            "I can't manage that role. My role must sit above the rank roles in "
+            "Server Settings > Roles.", ephemeral=True)
+        return
+    await interaction.response.send_message(f"You now have **{name}**.", ephemeral=True)
+
+
+@client.tree.command(name="ping", description="Show the bot's latency")
 async def ping(interaction: discord.Interaction):
-    bot_latency = round(client.latency * 1000)
-    await interaction.response.send_message(f"<:DiamondTop:1204243685445865543>")
+    await interaction.response.send_message(f"Pong! {round(client.latency * 1000)} ms")
 
 
-@client.tree.command(name="selfroles", description="give yourself a role")
-async def self_role(interaction: discord.Interaction):
-    await interaction.response.send_message(content="choose your position", view=SelfPosition())
+@client.tree.command(name="selfroles", description="Give yourself a rank and position role")
+@app_commands.guild_only()
+async def selfroles(interaction: discord.Interaction):
+    await interaction.response.send_message(
+        "Choose your position.", view=PositionView(), ephemeral=True)
 
 
-@client.tree.command(name="createrole", description="create all the roles")
-async def createrole(interaction: discord.Interaction):
-    all_positions = ["Top", "Jungle", "Mid", "Bot", "Support"]
-    all_ranks = ["Iron", "Bronze", "Silver", "Gold", "Plat", "Diamond", "Master", "Grandmaster", "Challenger"]
-    all_icons = ["<:IronTop:1204243791750627328>", "<:BronzeTop:1204243626553774151>", "<:SilverTop:1205964421629874206>",
-                 "<:GoldTop:1204243717653794857>","<:PlatTop:1205960294107582594>","<:DiamondTop:1204243685445865543>","<:MasterTop:1204475730352672869>",
-                 "<:GrandmasterTop:1204243753292931122>"," <:ChallengerTop:1204243653900501063>",
-
-                 "<:IronJungle:1204243787245813882>", "<:BronzeJungle:1204243620287488112>","<:SilverJungle:1205964417913589820>",
-                 "<:GoldJungle:1204243713480589312>", "<:PlatJungle:1205960288084557875>" ,"<:DiamondJungle:1204243680790183966>", "<:MasterJungle:1204475720772882473>",
-                 "<:GrandmasterJungle:1204243748784177232>", "<:ChallengerJungle:1204243648250777601>",
-
-                 "<:IronMid:1204243788185468929>", "<:BronzeMid:1204243622732759111>", "<:SilverMid:1205964419251568712>",
-                 "<:GoldMid:1204243714638356600>","<:PlatMid:1205960291318505562>", " <:DiamondMid:1204243682698723348>", "<:MasterMid:1204475724917116958>",
-                 "<:GrandmasterMid:1204243749836820571>", " <:ChallengerMid:1204243650582806598>",
-
-                 "<:IronBot:1204243785534414888>", "<:BronzeBot:1204243618580267088>", "<:SilverBot:1205964416336662578>",
-                 "<:GoldBot:1204243711186182234>", "<:PlatBot:1205960287019208734>" ,"<:DiamondBot:1204243679502409798>", "<:MasterBot:1204475689550749767>",
-                 "<:GrandmasterBot:1204243747215384576>", "<:ChallengerBot:1204243646937825290>",
-
-                 "<:IronSupport:1204243789967921163>", " <:BronzeSupport:1204243625169649685>", "<:SilverSupport:1205964420594012220>",
-                  "<:GoldSupport:1204243715787460668>", "<:PlatSupport:1205960292731981845>" ," <:DiamondSupport:1204243683705225246>", "<:MasterSupport:1204475719661395978>",
-                  "<:GrandmasterSupport:1204243751015551046>", "<:ChallengerSupport:1204243651811876885>"
-                 ]
-    for all_position in all_positions:
-        for all_rank in all_ranks:
-            posrank = all_rank + all_position
-            src = "ranked-positions/" + posrank + ".png"
-            with open(src, 'rb') as emoji_file:
-                emoji_data = emoji_file.read()
-            await interaction.guild.create_role(name=posrank, display_icon=emoji_data)
-            emoji_file.close()
-            await interaction.response.send_message(content="role created: " + src)
-
-async def load():
-    for filename in os.listdir('./cogs'):
-        if filename.endswith('.py'):
-            await client.load_extension(f"cogs.{filename[:-3]}")
+@client.tree.command(name="createroles", description="Create every rank and position role")
+@app_commands.default_permissions(manage_roles=True)
+@app_commands.guild_only()
+async def createroles(interaction: discord.Interaction):
+    await interaction.response.defer(ephemeral=True, thinking=True)
+    existing = {r.name for r in interaction.guild.roles}
+    # Role icons need server boost level 2; create plain roles otherwise.
+    icons_allowed = "ROLE_ICONS" in interaction.guild.features
+    created, skipped = 0, 0
+    for position in POSITIONS:
+        for rank in RANKS:
+            name = role_name(rank, position)
+            if name in existing:
+                skipped += 1
+                continue
+            kwargs = {"name": name, "reason": "LolRnPbot /createroles"}
+            if icons_allowed:
+                kwargs["display_icon"] = (ICONS / f"{name}.png").read_bytes()
+            await interaction.guild.create_role(**kwargs)
+            created += 1
+    note = "" if icons_allowed else " (without icons: role icons need boost level 2)"
+    await interaction.followup.send(
+        f"Created {created} roles{note}; {skipped} already existed.", ephemeral=True)
 
 
 async def main():
+    token = os.getenv("DISCORD_TOKEN")
+    if not token:
+        raise SystemExit("Set DISCORD_TOKEN in a .env file (see .env.example).")
     async with client:
-        await load()
-        await client.start("MTIwMjY3NTQ3MTExNzE5NzQwMg.GHaamE.2Y4lX7k2_e1gIdLsnhGHoJ37jH9lJPJbNlDXpw")
+        for path in sorted((ROOT / "cogs").glob("*.py")):
+            await client.load_extension(f"cogs.{path.stem}")
+        await client.start(token)
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())
